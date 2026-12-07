@@ -1,4 +1,6 @@
 import asyncio
+import json
+
 from aiohttp import web
 
 TASKS = [
@@ -25,14 +27,25 @@ TASKS = [
 
 async def get_tasks(request):
     # TODO: вернуть все задачи в формате JSON
-    pass
+    return web.Response(text=json.dumps(TASKS, ensure_ascii=False))
 
 
 async def get_task(request):
+    task_id = request.match_info.get("task_id")
     # TODO: извлечь ID из URL
+    task = next((item for item in TASKS if item["id"] == int(task_id)), None)
     # TODO: найти задачу
+    if task is None:
+        return web.Response(
+            text=json.dumps({"error": f"Задача с id {task_id} не найдена"}, ensure_ascii=False),
+            status=404
+        )
+    else:
+        return web.Response(
+            text=json.dumps(task, ensure_ascii=False),
+            status=200
+        )
     # TODO: вернуть задачу или ошибку 404
-    pass
 
 
 async def create_task(request):
@@ -53,9 +66,9 @@ app = web.Application()
 
 app.add_routes([
     web.get("/tasks", get_tasks),
-    web.get("tasks/{task_id}", get_tasks),
-    web.post("tasks/", create_task),
-    web.get("delay/{seconds}", delayed_response)
+    web.get("/tasks/{task_id}", get_task),
+#    web.post("tasks/", create_task),
+#    web.get("delay/{seconds}", delayed_response)
 ])
 
 if __name__ == "__main__":
