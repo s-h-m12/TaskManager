@@ -1,5 +1,4 @@
 import asyncio
-import json
 
 from aiohttp import web
 
@@ -25,50 +24,73 @@ TASKS = [
 ]
 
 
+
+
 async def get_tasks(request):
-    # TODO: вернуть все задачи в формате JSON
-    return web.Response(text=json.dumps(TASKS, ensure_ascii=False))
+    return web.json_response(TASKS)
 
 
 async def get_task(request):
     task_id = request.match_info.get("task_id")
-    # TODO: извлечь ID из URL
     task = next((item for item in TASKS if item["id"] == int(task_id)), None)
-    # TODO: найти задачу
     if task is None:
-        return web.Response(
-            text=json.dumps({"error": f"Задача с id {task_id} не найдена"}, ensure_ascii=False),
+        return web.json_response(
+            {"error": f"Задача с id {task_id} не найдена"},
             status=404
         )
     else:
-        return web.Response(
-            text=json.dumps(task, ensure_ascii=False),
+        return web.json_response(
+            task,
             status=200
         )
-    # TODO: вернуть задачу или ошибку 404
 
 
 async def create_task(request):
-    # TODO: получить JSON из запроса
-    # TODO: создать задачу
-    # TODO: добавить ее в TASKS
-    # TODO: вернуть созданную задачу со статусом 201
-    pass
-
+    data = await request.json()
+    if isinstance(data, dict):
+        for x in data.keys():
+            if not isinstance(x, str):
+                return web.json_response(
+                    {"response": f"Некорректный формат ключей словаря"},
+                    status=400
+                )
+        if "title" in data.keys() and "priority" in data.keys():
+            TASKS.append({
+                "id": len(TASKS) + 1,
+                "title": data["title"],
+                "status": "pending",
+                "priority": data["priority"]
+                          })
+            return web.json_response(
+                data,
+                status=201
+            )
+        else:
+            return web.json_response(
+                {"response": f"Некорректный формат ключей словаря"},
+                status=400
+            )
+    else:
+        return web.json_response(
+            {"response": f"Некорректный формат данных"},
+            status=400
+        )
 
 async def delayed_response(request):
-    # TODO: получить количество секунд из URL
-    # TODO: асинхронно подождать
-    # TODO: вернуть JSON с результатом
-    pass
+    seconds = request.match_info.get("seconds")
+    await asyncio.sleep(int(seconds))
+    return web.json_response(
+        {"response": f"Завершено за {int(seconds)} секунд(ы)"},
+        status=200
+    )
 
 app = web.Application()
 
 app.add_routes([
     web.get("/tasks", get_tasks),
     web.get("/tasks/{task_id}", get_task),
-#    web.post("tasks/", create_task),
-#    web.get("delay/{seconds}", delayed_response)
+    web.post("/tasks", create_task),
+    web.get("/delay/{seconds}", delayed_response)
 ])
 
 if __name__ == "__main__":
