@@ -84,13 +84,26 @@ async def delayed_response(request):
         status=200
     )
 
+async def patch_task(request):
+    task_id = request.match_info.get("task_id")
+
+    patched_task = next((task for task in TASKS if task["id"] == int(task_id)), None)
+    data = await request.json()
+    TASKS[int(patched_task["id"]) - 1]["status"] = data["status"]
+    return web.json_response(
+        {"response": "Успешно обновлена задача"},
+        status=200
+    )
+
+
 app = web.Application()
 
 app.add_routes([
     web.get("/tasks", get_tasks),
     web.get("/tasks/{task_id}", get_task),
     web.post("/tasks", create_task),
-    web.get("/delay/{seconds}", delayed_response)
+    web.get("/delay/{seconds}", delayed_response),
+    web.patch("/tasks/{task_id}", patch_task)
 ])
 
 if __name__ == "__main__":
